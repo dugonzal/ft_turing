@@ -33,7 +33,9 @@ let simulate (machine : Type.machine) (input : string) : int =
   Render.print_header machine;
   let initial = Executor.initial machine ~input in
   let status, final, trace = Executor.run_traced machine initial in
-  Render.print_trace trace;
+  if status = Executor.Timed_out then
+    Printf.printf "trace omitted: the machine did not halt\n"
+  else Render.print_trace trace;
   Render.print_outcome status final;
   exit_code_of_status status
 
