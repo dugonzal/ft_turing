@@ -106,7 +106,8 @@ let print_outcome (status : Executor.status) (final : Executor.configuration) =
         (Executor.state final) (Tape.read tape)
   | Executor.Timed_out ->
       Printf.printf
-        "timed out: the machine did not halt within its step budget\n"
+        "timed out: the machine did not halt within %d steps\n"
+        (Executor.steps final)
   | Executor.Accepted -> ()
 
 let print_table (rows: (int * int * Executor.status * float option) list): unit =
