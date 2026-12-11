@@ -1,0 +1,127 @@
+# Casos de verificacion de test/run.sh. Los campos van separados por "|", y las
+# lineas en blanco o que empiezan por "#" se ignoran.
+#
+#   tipo    section  rotulo de un grupo de casos (no prueba nada)
+#           run      la maquina debe terminar con el status y el veredicto pedidos
+#           error    la invocacion debe fallar (codigo 1) con ese texto en el mensaje
+#           flag     el ejecutable debe salir con ese codigo al recibir esos args
+#   maquina la descripcion de la maquina (run, error) o los argumentos (flag)
+#   entrada lo que se pasa como segundo argumento; si empieza por "@", se lee el
+#           fichero de ahi (las entradas de la universal son larguisimas)
+#   estado  status esperado: ACCEPTED, BLOCKED o TIMED_OUT
+#   medida  como se lee el veredicto de la linea "tape:" de la salida:
+#             last  el ultimo simbolo no blanco (y o n): las que deciden
+#             ones  cuantos "1" quedan en la cinta: las que operan sobre runs
+#             sim   la cinta que la universal simulo, ya descodificada a los
+#                   simbolos de la maquina 1 (p/P -> 1, q/Q -> +, sin blancos)
+#   veredicto  lo que tiene que dar la medida (se puede dejar vacio si es "")
+#   etiqueta   como se imprime el caso; si se deja vacio, se usa la entrada
+#
+# En error, la medida es el fragmento que tiene que salir en el mensaje y la
+# etiqueta es como se imprime; los campos de estado y veredicto van vacios.
+#
+# El subject pide "casos positivos, negativos y bordes para cada JSON", asi que
+# cada maquina tiene su grupo con los tres, mas los errores de su alfabeto. El
+# ultimo grupo es la CLI y los fallos de fichero. Anadir una prueba es anadir
+# una linea aqui, no tocar el script.
+
+# --- 1. Suma unaria: cuenta los simbolos no blancos y quita el ultimo, asi que
+#     "1+1" da 2 y "1+1+1" da 4. Es total: siempre termina, nunca se bloquea.
+section|1. Suma unaria: positivos, bordes y errores de alfabeto||||
+run|res/unary_sum.json|1+1|ACCEPTED|ones|2|
+run|res/unary_sum.json|11+11|ACCEPTED|ones|4|
+run|res/unary_sum.json|11+111|ACCEPTED|ones|5|
+run|res/unary_sum.json|111+111|ACCEPTED|ones|6|
+run|res/unary_sum.json|1+1+1|ACCEPTED|ones|4|tres sumandos
+run|res/unary_sum.json|1+1+11|ACCEPTED|ones|5|
+run|res/unary_sum.json|11111+11111|ACCEPTED|ones|10|operandos largos
+# bordes: entrada vacia, un solo simbolo, solo signos
+run|res/unary_sum.json||ACCEPTED|ones|0|entrada vacia
+run|res/unary_sum.json|1|ACCEPTED|ones|0|un solo 1
+run|res/unary_sum.json|+|ACCEPTED|ones|0|un solo mas
+run|res/unary_sum.json|++|ACCEPTED|ones|1|solo signos
+# negativos: entradas que ni siquiera son del alfabeto
+error|res/unary_sum.json|1+.||must not be the same as the blank||el blanco en la entrada
+error|res/unary_sum.json|1+z||not a valid alphabet character||simbolo fuera del alfabeto
+error|res/unary_sum.json|01101101||not a valid alphabet character||simbolos de otra maquina
+
+# --- 2. Palindromo sobre {0,1}: escribe y/n a la derecha del ultimo caracter
+section|2. Palindromo sobre {0,1}: escribe y/n a la derecha del ultimo caracter||||
+run|res/palindrome.json|0|ACCEPTED|last|y|
+run|res/palindrome.json|1|ACCEPTED|last|y|
+run|res/palindrome.json|00|ACCEPTED|last|y|
+run|res/palindrome.json|11|ACCEPTED|last|y|
+run|res/palindrome.json|0110|ACCEPTED|last|y|palindromo par
+run|res/palindrome.json|00100|ACCEPTED|last|y|palindromo impar
+run|res/palindrome.json|10101|ACCEPTED|last|y|
+run|res/palindrome.json|111111|ACCEPTED|last|y|largo
+run|res/palindrome.json|01|ACCEPTED|last|n|
+run|res/palindrome.json|10|ACCEPTED|last|n|mismo par, al reves
+run|res/palindrome.json|011|ACCEPTED|last|n|
+run|res/palindrome.json|1000|ACCEPTED|last|n|
+run|res/palindrome.json|011000|ACCEPTED|last|n|
+run|res/palindrome.json|0010011|ACCEPTED|last|n|mismo largo impar, no
+error|res/palindrome.json|2||not a valid alphabet character||digito fuera de {0,1}
+error|res/palindrome.json|abba||not a valid alphabet character||letras fuera del alfabeto
+
+# --- 3. Lenguaje 0^n1^n
+section|3. Lenguaje 0^n1^n: y si hay tantos 0 como 1 y en orden||||
+run|res/zeros_ones.json|01|ACCEPTED|last|y|minimo
+run|res/zeros_ones.json|0011|ACCEPTED|last|y|
+run|res/zeros_ones.json|000111|ACCEPTED|last|y|
+run|res/zeros_ones.json|0000011111|ACCEPTED|last|y|largo
+run|res/zeros_ones.json|10|ACCEPTED|last|n|mal orden
+run|res/zeros_ones.json|011|ACCEPTED|last|n|faltan ceros
+run|res/zeros_ones.json|0001|ACCEPTED|last|n|faltan unos
+run|res/zeros_ones.json|000|ACCEPTED|last|n|sin unos
+run|res/zeros_ones.json|0|ACCEPTED|last|n|un solo 0
+run|res/zeros_ones.json|1|ACCEPTED|last|n|un solo 1
+error|res/zeros_ones.json|2||not a valid alphabet character||digito fuera de {0,1}
+
+# --- 4. Lenguaje 0^2n: acepta una cantidad par de ceros
+section|4. Lenguaje 0^2n: y si el numero de ceros es par||||
+run|res/zeros_2n.json|00|ACCEPTED|last|y|minimo par
+run|res/zeros_2n.json|0000|ACCEPTED|last|y|
+run|res/zeros_2n.json|000000|ACCEPTED|last|y|
+run|res/zeros_2n.json|00000000|ACCEPTED|last|y|largo
+run|res/zeros_2n.json|0|ACCEPTED|last|n|un solo 0
+run|res/zeros_2n.json|000|ACCEPTED|last|n|impar
+run|res/zeros_2n.json|00000|ACCEPTED|last|n|impar largo
+run|res/zeros_2n.json|1|ACCEPTED|last|n|sin ceros
+error|res/zeros_2n.json|2||not a valid alphabet character||digito fuera de {0,1}
+
+# --- 5. Universal: ejecuta la maquina 1 codificada (alfabeto + estados +
+#     transiciones + input) y coincide con el resultado de la suma directa
+section|5. Universal: ejecuta la maquina 1 codificada y coincide con la suma||||
+run|res/universal.json|@test/inputs/universal_1.txt|ACCEPTED|sim||un solo 1
+run|res/universal.json|@test/inputs/universal_1_1.txt|ACCEPTED|sim|11|1+1
+run|res/universal.json|@test/inputs/universal_11_11.txt|ACCEPTED|sim|1111|11+11
+run|res/universal.json|@test/inputs/universal_11_111.txt|ACCEPTED|sim|11111|11+111
+run|res/universal.json|@test/inputs/universal_111_111.txt|ACCEPTED|sim|111111|111+111
+run|res/universal.json|@test/inputs/universal_k12.txt|ACCEPTED|sim_ones|24|12+12
+run|res/universal.json|@test/inputs/universal_k24.txt|ACCEPTED|sim_ones|48|24+24
+run|res/universal.json|@test/inputs/universal_k40.txt|ACCEPTED|sim_ones|80|40+40
+run|res/universal.json|@test/inputs/universal_k64.txt|ACCEPTED|sim_ones|128|64+64
+run|res/universal.json|@test/inputs/universal_sin_regla.txt|BLOCKED|sim|11+111|sin regla
+error|res/universal.json|a||not a valid alphabet character||fuera del alfabeto de codificacion
+section|Extra: resta unaria||||
+run|res/unary_sub.json|111-11=|ACCEPTED|ones|1|
+run|res/unary_sub.json|11-11=|ACCEPTED|ones|0|
+run|res/unary_sub.json|1111-111=|ACCEPTED|ones|1|
+run|res/unary_sub.json|111111-111=|ACCEPTED|ones|3|
+run|res/unary_sub.json|1-1=|ACCEPTED|ones|0|se anula
+# bordes: sin operacion se bloquea; sin el "=" de cierre no termina
+run|res/unary_sub.json|=|BLOCKED|ones|0|sin operacion
+run|res/unary_sub.json|1-1|TIMED_OUT|ones|2|sin el igual de cierre
+error|res/unary_sub.json|1+1=||not a valid alphabet character||el mas no es de esta maquina
+
+# --- Extra: Enigma I completa (rotores I-II-III, reflector B, anillo AAA,
+#     posicion inicial AAA, sin plugboard). Es una transductora: sustituye cada
+#     letra por su cifrada y hace avanzar los rotores con el doble paso real.
+section|CLI y ficheros: nunca un crash, siempre un mensaje y codigo 1||||
+flag|--help|0|||
+flag|-h|0|||
+flag||1|||sin argumentos
+flag|res/unary_sum.json|1|||solo la descripcion, falta la entrada
+error|no_existe.json|1||no such file||descripcion inexistente
+error|res|1||is a directory||una carpeta no es una descripcion
