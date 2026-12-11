@@ -1,5 +1,9 @@
 services:
   dev:
+    user: root
+    environment:
+      OPAMROOT: /home/opam/.opam
+      OPAMROOTISOK: "1"
     build: .
     container_name: ft_turing-dev
     volumes:
